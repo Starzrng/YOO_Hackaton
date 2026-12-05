@@ -1,0 +1,7 @@
+.env
+.env.*
+.local/
+*.sqlite*
+__pycache__/
+*.pyc
+.DS_Store
