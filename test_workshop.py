@@ -123,3 +123,15 @@ class WorkshopChecks(unittest.TestCase):
         self.assertEqual(token_cost(usage,False),Decimal(".0015"))
         self.assertEqual(token_cost(usage,True),Decimal(".003"))
         self.assertIsNone(token_cost({},False))
+
+    def test_cost_report_keeps_fixture_and_failed_calls_unknown(self):
+        from cost_report import summarize
+        with self.app.tx() as db:
+            db.executemany("INSERT INTO calls(tenant,oid,model,usage,success) VALUES(?,?,?,?,?)",[
+                ("izgib",self.oid,"deepseek-flash",json.dumps({"prompt_cache_hit_tokens":0,
+                 "prompt_cache_miss_tokens":6000,"completion_tokens":1000}),1),
+                ("izgib",self.oid,None,"null",0),("ceramics","other",None,"null",0)])
+        report=summarize(self.app.path,"izgib")
+        self.assertEqual(list(report),[self.oid])
+        self.assertEqual(report[self.oid],{"calls":2,"failed":1,"unpriced":1,
+                         "known_usd_offpeak":Decimal(".0015"),"known_usd_peak":Decimal(".003")})
